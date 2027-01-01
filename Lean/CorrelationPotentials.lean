@@ -6,6 +6,7 @@ import Mathlib.Data.Real.Basic
 import Mathlib.Topology.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.Data.Nat.GCD.Basic
+import Mathlib.Analysis.Convex.Caratheodory
 
 open MeasureTheory ProbabilityMeasure Set Nat
 
@@ -19,9 +20,16 @@ noncomputable def energy (f : ℝ → ℝ) (μ : ProbabilityMeasure Sphere) : �
   ∫ x, ∫ y, f (inner x.val y.val) ∂μ.toMeasure ∂μ.toMeasure
 
 /-- L_d(q) bound from arXiv:2610.40475 for polynomial correlation potentials.
-    L_d(q) = binom(d+q-1, q) + binom(d+q-2, q-1). -/
+    L_d(q) = binom(d+q-1, q) + binom(d+q-2, q-1). This is the dimension of
+    the space of polynomial restrictions of degree ≤ q to the sphere. -/
 def LBound (d q : ℕ) : ℕ :=
   choose (d + q - 1) q + choose (d + q - 2) (q - 1)
+
+/-- LBound is positive. -/
+lemma LBound_pos (q : ℕ) (hq : 0 < q) : 0 < LBound d q := by
+  unfold LBound
+  have h1 : 0 < choose (d + q - 1) q := Nat.choose_pos (by omega)
+  exact Nat.add_pos_left h1
 
 /-- Multiplicity-sensitive denominator condition.
     For a root ζ of multiplicity e, the condition is
@@ -33,8 +41,9 @@ def multiplicitySensitive (b d e : ℕ) (ζ : ℝ) : Prop :=
     (arXiv:2610.40475, Corollary 1.1).
     Every minimizer admits a discrete minimizing replacement with at most
     LBound d (2*a*k) support points. No denominator threshold is required.
-    Blocker: construction of the finite-rank feature map from the algebraic identity
-    for the Hadamard power of |P|^{a/b}. -/
+    Blocker: constructing the finite-rank continuous feature map h from the algebraic
+    identity K^{∘ 2b} = P^{2a} (polynomial kernel of degree ≤ 2ak, section rank ≤ LBound);
+    then Mathlib convexHull_eq_union (Carathéodory) on the moment vector yields the atomic measure. -/
 theorem finite_replacement_poly_correlation
     (P : Polynomial ℝ) (k : ℕ) (hk : P.degree = k) (hkpos : 0 < k)
     (a b : ℕ) (hab : Coprime a b)
@@ -49,7 +58,8 @@ theorem finite_replacement_poly_correlation
 /-- Under the multiplicity-sensitive condition, every minimizer has a uniform
     explicit support bound (arXiv:2610.40475, Corollary 1.2 / Theorem 6.3).
     Suitable negative PSD perturbations preserve the bound (Proposition 6.4).
-    Blocker: quantitative version of the ramification obstruction on the selected Nash arc. -/
+    Blocker: quantitative version of the ramification obstruction on the selected Nash arc
+    (degree counting on the zero set of the pair polynomial). -/
 theorem uniform_support_bound_multiplicity
     (P : Polynomial ℝ) (k : ℕ) (hk : P.degree = k) (hP1 : P.eval 1 ≠ 0)
     (a b : ℕ) (hab : Coprime a b)
@@ -65,7 +75,8 @@ theorem uniform_support_bound_multiplicity
     For potentials admitting holomorphic continuation with controlled ramification
     orders, an infinite Nash arc cannot carry a positive-semidefinite restriction
     of f(γ(s)·γ(t)) - c. Stable under entire scalar additions.
-    Blocker: definition of Nash arc (semialgebraic analytic curve) and meromorphic order calculus. -/
+    Blocker: definition of Nash arc (semialgebraic analytic curve) and meromorphic order calculus
+    on the normalization (moving-zero lemma). -/
 theorem nash_curve_ramification_obstruction
     (f : ℝ → ℝ) (c : ℝ)
     (γ : ℝ → Sphere) (hNash : True)  -- placeholder for IsNashArc γ
