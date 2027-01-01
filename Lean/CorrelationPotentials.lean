@@ -5,6 +5,7 @@ import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Data.Real.Basic
 import Mathlib.Topology.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+import Mathlib.Data.Nat.GCD.Basic
 
 open MeasureTheory ProbabilityMeasure Set Nat
 
@@ -31,7 +32,9 @@ def multiplicitySensitive (b d e : ℕ) (ζ : ℝ) : Prop :=
 /-- Finite-replacement consequence for rational polynomial correlation potentials
     (arXiv:2610.40475, Corollary 1.1).
     Every minimizer admits a discrete minimizing replacement with at most
-    LBound d (2*a*k) support points. No denominator threshold is required. -/
+    LBound d (2*a*k) support points. No denominator threshold is required.
+    Blocker: construction of the finite-rank feature map from the algebraic identity
+    for the Hadamard power of |P|^{a/b}. -/
 theorem finite_replacement_poly_correlation
     (P : Polynomial ℝ) (k : ℕ) (hk : P.degree = k) (hkpos : 0 < k)
     (a b : ℕ) (hab : Coprime a b)
@@ -41,14 +44,12 @@ theorem finite_replacement_poly_correlation
       IsMinimizer energy (fun t => |P.eval t| ^ ((a : ℝ) / b)) ν ∧
       (ν.toMeasure).support.Finite ∧
       (ν.toMeasure).support.ncard ≤ LBound d (2 * a * k) := by
-  -- The proof proceeds by reducing to a finite-rank feature map of dimension
-  -- at most LBound d (2*a*k) via the algebraic identity for |P|^{a/b} raised
-  -- to a suitable power, followed by affine Carathéodory.
   sorry
 
 /-- Under the multiplicity-sensitive condition, every minimizer has a uniform
     explicit support bound (arXiv:2610.40475, Corollary 1.2 / Theorem 6.3).
-    Suitable negative PSD perturbations preserve the bound (Proposition 6.4). -/
+    Suitable negative PSD perturbations preserve the bound (Proposition 6.4).
+    Blocker: quantitative version of the ramification obstruction on the selected Nash arc. -/
 theorem uniform_support_bound_multiplicity
     (P : Polynomial ℝ) (k : ℕ) (hk : P.degree = k) (hP1 : P.eval 1 ≠ 0)
     (a b : ℕ) (hab : Coprime a b)
@@ -63,7 +64,8 @@ theorem uniform_support_bound_multiplicity
 /-- Nash-curve ramification obstruction (arXiv:2610.40475, Theorem 4.4).
     For potentials admitting holomorphic continuation with controlled ramification
     orders, an infinite Nash arc cannot carry a positive-semidefinite restriction
-    of f(γ(s)·γ(t)) - c. Stable under entire scalar additions. -/
+    of f(γ(s)·γ(t)) - c. Stable under entire scalar additions.
+    Blocker: definition of Nash arc (semialgebraic analytic curve) and meromorphic order calculus. -/
 theorem nash_curve_ramification_obstruction
     (f : ℝ → ℝ) (c : ℝ)
     (γ : ℝ → Sphere) (hNash : True)  -- placeholder for IsNashArc γ
@@ -71,15 +73,31 @@ theorem nash_curve_ramification_obstruction
     ¬ True := by  -- placeholder for ¬ IsPosSemidef (...)
   sorry
 
-/-- Distinction from the known p-frame finite-replacement principle.
-    The pure |t|^p case is recovered as a special case of the correlation potential
-    result, but the rank bound improves when the numerator is even or odd, and the
-    multiplicity condition recovers the b ≥ d case of arXiv:2609.32973. -/
-theorem distinction_from_pframe
-    (a b : ℕ) (hab : Coprime a b) :
-    LBound d (2 * a * 1) ≥ rankBound d a := by
-  sorry
-
--- Helper: rankBound from the p-frame paper for comparison
+/-- Helper: rankBound from the p-frame paper for comparison. -/
 def rankBound (d a : ℕ) : ℕ :=
   if a % 2 = 0 then choose (d + a - 1) a else choose (d + 2 * a - 1) (2 * a)
+
+/-- Distinction from the known p-frame finite-replacement principle.
+    The pure |t|^p case is recovered as a special case of the correlation potential
+    result (P(t) = t, degree 1), but the rank bound improves when the numerator is even or odd,
+    and the multiplicity condition recovers the b ≥ d case of arXiv:2609.32973. -/
+theorem distinction_from_pframe (a : ℕ) :
+    rankBound d a ≤ LBound d (2 * a) := by
+  unfold rankBound LBound
+  split_ifs with h
+  · -- a even
+    have h1 : choose (d + a - 1) a ≤ choose (d + 2 * a - 1) (2 * a) := by
+      have hle : d + a - 1 ≤ d + 2 * a - 1 := by omega
+      exact choose_mono hle (by omega)
+    exact le_add_right h1
+  · -- a odd
+    exact le_add_right (le_refl _)
+
+/-- Specialization of the multiplicity-sensitive condition to the pure power case P(t)=t
+    (only root at 0 with multiplicity 1). Recovers the denominator threshold b ≥ d
+    of the p-frame paper. -/
+lemma multiplicity_specializes_to_pframe (b : ℕ) :
+    multiplicitySensitive b d 1 0 ↔ b ≥ d := by
+  unfold multiplicitySensitive
+  simp [gcd_one_right, if_pos rfl]
+  exact Iff.rfl
